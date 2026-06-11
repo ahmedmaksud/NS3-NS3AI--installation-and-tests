@@ -97,8 +97,9 @@ setup_virtual_environment() {
 # Function to update system
 update_system() {
 	log_info "Updating system packages..."
-	sudo apt update
-	sudo apt upgrade -y
+	export DEBIAN_FRONTEND=noninteractive
+	sudo -E apt update
+	sudo -E apt upgrade -y
 	log_success "System update completed"
 }
 
@@ -179,7 +180,7 @@ define_system_packages() {
 		python3-apt
 		gcc git g++ python3 python3-dev python3.11-dev pkg-config sqlite3
 		python3-setuptools python3-numpy python3-pygraphviz python3-pip
-		mercurial cmake libc6-dev libc6-dev-i386
+		mercurial cmake libc6-dev
 		gdb valgrind gsl-bin libgsl-dev libgsl27 libgslcblas0
 		libsqlite3-dev libxml2 libxml2-dev libgtk-3-dev
 		uncrustify doxygen graphviz imagemagick texlive texlive-extra-utils
@@ -211,7 +212,8 @@ install_system_dependencies() {
 
 	log_info "🔍 Checking and installing missing dependencies..."
 
-	sudo apt update
+	export DEBIAN_FRONTEND=noninteractive
+	sudo -E apt update
 
 	local failed_packages=()
 	local installed_count=0
@@ -226,7 +228,7 @@ install_system_dependencies() {
 			((already_installed_count++))
 		else
 			log_info "📦 Installing $pkg..."
-			if sudo apt install -y "$pkg"; then
+			if sudo -E apt install -y "$pkg"; then
 				log_success "Successfully installed $pkg"
 				((installed_count++))
 			else

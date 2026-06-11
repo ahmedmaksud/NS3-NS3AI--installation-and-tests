@@ -313,10 +313,12 @@ except ImportError as e:
 			# Try to import one of the NS3-AI bindings by testing in their actual directories
 			local binding_count=0
 			local successful_imports=0
-			echo "$ai_bindings" | while read binding_path; do
+			local ext_suffix
+			ext_suffix=$(python3 -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))")
+			while read -r binding_path; do
 				((binding_count++))
 				local test_binding_dir=$(dirname "$binding_path")
-				local binding_name=$(basename "$binding_path" .cpython-311-x86_64-linux-gnu.so)
+				local binding_name=$(basename "$binding_path" "$ext_suffix")
 
 				if python3 -c "
 import sys
@@ -333,7 +335,7 @@ except ImportError as e:
 					((successful_imports++))
 					break
 				fi
-			done
+			done <<< "$ai_bindings"
 
 			if [ $successful_imports -gt 0 ]; then
 				log_success "✓ NS3-AI C++ Python bindings are functional"

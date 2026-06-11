@@ -18,6 +18,37 @@ A comprehensive automated installation system for NS3 (Network Simulator 3) and 
 
 *For AI integration details, check [NS3-AI GitHub](https://github.com/hust-diangroup/ns3-ai)*
 
+## aarch64 / DGX Spark Support (this branch)
+
+> **Branch: `DGX-spark-aarch64-version`** — This branch adapts the installation scripts to run on **aarch64/ARM64** platforms. It was developed and validated end-to-end on an **NVIDIA DGX Spark** (Ubuntu 24.04.4 LTS, Grace Blackwell, aarch64).
+>
+> The original scripts (on `main`) assume an x86_64 host: hardcoded `x86_64-linux-gnu` library paths, x86_64-only prebuilt libtensorflow/libtorch C++ archives, and a hardcoded `cpython-311-x86_64-linux-gnu` binding suffix. None of these exist on aarch64, so the scripts would fail partway through on a machine like the DGX Spark without the changes below.
+
+### What changed and why
+
+**`a_ns3_prep.sh`**
+- Added `export DEBIAN_FRONTEND=noninteractive` and switched `sudo apt` → `sudo -E apt` in `update_system()` and `install_system_dependencies()`. *Why:* unattended `apt upgrade`/`apt install` can hang on interactive debconf prompts (e.g. wireshark's "allow non-superuser packet capture" dialog) when there's no TTY.
+- Removed `libc6-dev-i386` from `define_system_packages()`. *Why:* this is an x86 32-bit multilib package — it has no aarch64 equivalent, doesn't exist in the arm64 apt repos, and isn't needed since NS3 builds natively as 64-bit ARM regardless of architecture.
+
+**`c_ns3ai_install.sh`**
+- Removed `install_tensorflow()`, `install_pytorch()`, `fix_libtorch_linking()`, `check_nvidia_gpu()`, and `install_cuda_support()` (and the related `TENSORFLOW_VERSION`/`LIBTORCH_VERSION`/URL config variables). *Why:* both the libtensorflow C library and LibTorch C++ archive are distributed by their upstreams as **x86_64-only** prebuilt binaries — no official aarch64 builds exist. These libraries are only consumed by ns3-ai's CMake to build two extra "pure C++" bonus examples (`ns3ai_ltecqi_purecpp` and `ns3ai_rltcp_purecpp`), **neither of which is part of the standard 9-example build/test matrix** used by `run_all_install.sh`. When the `model/libtensorflow`/`model/libtorch` directories are absent, ns3-ai's CMake gracefully sets `NS3AI_LIBTENSORFLOW_EXAMPLES=OFF` / `NS3AI_LIBTORCH_EXAMPLES=OFF` and skips just those two targets — zero functional loss for the 9 tested examples. The pip-installed `tensorflow`/`torch` packages (from `a_ns3_prep.sh`) are what the example `.py` scripts actually use, and those packages have official aarch64 wheels.
+- Replaced hardcoded `/usr/lib/x86_64-linux-gnu/...` paths (for `Python3_LIBRARY`, `Protobuf_LIBRARY`, `Protobuf_DIR`, and `LD_LIBRARY_PATH`) with `/usr/lib/$(gcc -print-multiarch)/...`. *Why:* `gcc -print-multiarch` resolves to `aarch64-linux-gnu` on ARM64 and `x86_64-linux-gnu` on x86_64, so the same script works on both.
+
+**`run_all_install.sh`**
+- Fixed NS3-AI Python binding detection in `test_ns3_python_bindings()`: the binding filename suffix was hardcoded as `.cpython-311-x86_64-linux-gnu.so`. *Why:* on aarch64 the actual suffix is `.cpython-311-aarch64-linux-gnu.so`, so `basename "$binding_path" .cpython-311-x86_64-linux-gnu.so` would not strip the suffix and the import test would fail to resolve a module name. Now computed dynamically via `python3 -c "import sysconfig; print(sysconfig.get_config_var('EXT_SUFFIX'))"`, which works for any architecture/Python version.
+- Fixed a pre-existing subshell variable-scoping bug in the same loop: `echo "$ai_bindings" | while read ...; do ((successful_imports++)); done` ran the loop in a subshell, so the counters were always reset to 0 after the loop. Changed to `while read -r ...; do ... done <<< "$ai_bindings"` (a here-string, no subshell) so `successful_imports`/`binding_count` are reported correctly.
+
+**`b_ns3_install.sh`** — **unchanged**. The core NS3 3.44 build and Python bindings configuration ran successfully on aarch64 with no modifications.
+
+### Validation
+
+Ran `./run_all_install.sh` end-to-end on the DGX Spark (aarch64):
+- ✅ All 6 basic NS3 examples (`first.cc`–`sixth.cc`) pass
+- ✅ All 9 NS3-AI examples build successfully
+- ✅ TensorFlow 2.18.0, PyTorch (CPU build), and Gymnasium all functional
+- ✅ A-Plus-B and RL-TCP examples (Gym and Message interfaces) run successfully
+- ⚠️ Multi-BSS still fails at runtime due to the pre-existing `MaxSlrc`/`MaxSsrc` deprecation issue (see [Troubleshooting #7](#7-multi-bss-example-issues-partial-fix)) — this is **not** architecture-related and affects `main`/x86_64 too.
+
 ## Quick Start
 
 ### **IMPORTANT: Prerequisites Check**
@@ -73,6 +104,7 @@ python3.11 --version && git --version
 
 ## Table of Contents
 
+- [aarch64 / DGX Spark Support (this branch)](#aarch64--dgx-spark-support-this-branch)
 - [Overview](#-overview)
 - [What is NS3?](#-what-is-ns3)
 - [What is NS3-AI?](#-what-is-ns3-ai)
