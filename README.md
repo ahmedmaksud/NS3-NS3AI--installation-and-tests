@@ -12,7 +12,7 @@ A comprehensive automated installation system for NS3 (Network Simulator 3) and 
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-2.18.0-orange.svg)](https://tensorflow.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.8.0-red.svg)](https://pytorch.org/)
 
-> This installation system has been extensively tested and refined through challenges such as complex dependency conflicts, Python binding issues, and C++ library compatibility problems.
+> These scripts handle the dependency conflicts, Python binding issues, and C++ library compatibility problems that commonly come up when installing NS3-AI.
 
 *For more information about NS3 and network simulation, visit [nsnam.org](https://www.nsnam.org/)*
 
@@ -35,7 +35,7 @@ A comprehensive automated installation system for NS3 (Network Simulator 3) and 
 > sudo apt install -y python3.11 python3.11-venv python3.11-dev git
 > ```
 
-If any of these are missing, please install them first using the commands in the [Prerequisites](#-prerequisites) section.
+If any of these are missing, please install them first using the commands in the [Prerequisites](#prerequisites) section.
 
 ### Complete Setup and Installation
 
@@ -73,31 +73,31 @@ python3.11 --version && git --version
 
 ## Table of Contents
 
-- [Overview](#-overview)
-- [What is NS3?](#-what-is-ns3)
-- [What is NS3-AI?](#-what-is-ns3-ai)
-- [Repository Features](#-repository-features)
-- [Prerequisites](#-prerequisites)
-- [Testing and Verification](#-testing-and-verification)
-- [Troubleshooting](#-troubleshooting)
-- [Educational Resources](#-educational-resources)
-- [License](#-license)
+- [Overview](#overview)
+- [What is NS3?](#what-is-ns3)
+- [What is NS3-AI?](#what-is-ns3-ai)
+- [Repository Features](#repository-features)
+- [Prerequisites](#prerequisites)
+- [Testing and Verification](#testing-and-verification)
+- [Troubleshooting](#troubleshooting)
+- [Educational Resources](#educational-resources)
+- [License](#license)
 - [Development Journey](#development-journey-optional-reading) *(optional)*
 
 ## Overview
 
 This repository provides a complete automated installation system for NS3 (Network Simulator 3) and NS3-AI. The scripts have been refined through extensive testing and debugging to handle complex dependency conflicts, Python binding issues, and C++ library compatibility problems that commonly occur in NS3-AI installations.
 
-**What Makes This Different**: Unlike simple installation scripts, this system has been developed through solving actual deployment challenges including LibTorch conflicts, Python binding failures, and version compatibility matrices.
+The scripts address specific deployment problems encountered in practice: LibTorch conflicts, Python binding failures, and version compatibility issues.
 
 ### Key Features
 
-- **Thoroughly Tested Installation**: Solved real-world LibTorch conflicts, Python binding issues, and dependency problems
+- **Dependency handling**: works around LibTorch conflicts, Python binding issues, and dependency problems
 - **Robust Configuration**: Handles complex NS3-AI Python binding detection and library compatibility
 - **Comprehensive Testing**: Multi-level validation including NS3-AI specific binding verification
-- **Intelligent Reporting**: Detailed installation reports with system diagnostics and troubleshooting guidance
+- **Reporting**: installation reports with system diagnostics and troubleshooting guidance
 - **Error Recovery**: Graceful handling of common issues like core NS3 Python binding failures
-- **Production-Ready**: Extensively documented with real-world deployment insights and debugging strategies
+- **Documented**: deployment notes and debugging strategies gathered while building it
 
 ## What is NS3?
 
@@ -278,7 +278,7 @@ The testing system generates comprehensive reports including:
 
 ## Troubleshooting
 
-### Common Issues and Solutions (Extensively Tested)
+### Common Issues and Solutions
 
 > These solutions were discovered through extensive real-world debugging sessions and are proven to work.
 
@@ -495,11 +495,11 @@ What seemed straightforward became a deep dive into dependency conflicts, versio
 | **Bindings not found** | Wrong search pattern (`*.so` vs `*.cpython*.so`) | Use `find contrib/ai -name "*ns3ai*.cpython*.so"` |
 | **Multi-BSS runtime failure** | WiFi API deprecation: `MaxSlrc`/`MaxSsrc` removed in v3.44 | Update to `WifiMac::FrameRetryLimit` (requires NS3-AI upstream fix) |
 
-### Major Breakthrough
+### Key finding
 
 **NS3-AI operates independently of core NS3 Python bindings.**
 
-This discovery changed everything:
+This shaped the approach:
 - Core NS3 v3.44 bindings have unfixable issues—but NS3-AI uses its own pybind11-based system
 - All 9 C++ examples compile successfully
 - Python ML environment (TensorFlow, PyTorch, Gymnasium) fully functional
